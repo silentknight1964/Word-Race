@@ -1,0 +1,2904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORD RACE</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon-cyan: #00f0ff;
+    --neon-magenta: #ff00e5;
+    --neon-yellow: #ffe600;
+    --neon-green: #39ff14;
+    --neon-orange: #ff6a00;
+    --neon-red: #ff003c;
+    --bg-deep: #0a0a1a;
+    --bg-panel: rgba(10, 10, 40, 0.85);
+    --bg-card: rgba(20, 20, 60, 0.7);
+    --team1: #00f0ff;
+    --team2: #ff00e5;
+    --team3: #ffe600;
+    --glass: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg-deep);
+    color: #fff;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* ========== ANIMATED BACKGROUND ========== */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0,240,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridScroll 20s linear infinite;
+  }
+  @keyframes gridScroll {
+    0% { transform: translate(0,0); }
+    100% { transform: translate(60px,60px); }
+  }
+
+  /* Speed lines */
+  .speed-lines {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .speed-line {
+    position: absolute;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0,240,255,0.4), transparent);
+    animation: speedStreak linear infinite;
+  }
+  @keyframes speedStreak {
+    0% { transform: translateX(-100%); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateX(100vw); opacity: 0; }
+  }
+
+  /* Checkered flag accents */
+  .checkered-top, .checkered-bottom {
+    position: fixed; left: 0; right: 0; height: 10px; z-index: 2; pointer-events: none;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 10px,
+      rgba(0,240,255,0.1) 10px, rgba(0,240,255,0.1) 20px
+    );
+  }
+  .checkered-top { top: 0; }
+  .checkered-bottom { bottom: 0; }
+
+  .bg-glow {
+    position: fixed; z-index: 0; pointer-events: none;
+    width: 600px; height: 600px; border-radius: 50%;
+    filter: blur(180px); opacity: 0.15;
+  }
+  .bg-glow.g1 { top: -200px; left: -100px; background: var(--neon-cyan); }
+  .bg-glow.g2 { bottom: -200px; right: -100px; background: var(--neon-magenta); }
+  .bg-glow.g3 { top: 40%; left: 50%; transform: translate(-50%,-50%); background: var(--neon-yellow); opacity: 0.07; }
+
+  /* ========== PARTICLES ========== */
+  .particles {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .particle {
+    position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+  }
+
+  /* ========== MAIN CONTAINER ========== */
+  .app {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* ========== SCREEN TRANSITIONS ========== */
+  .screen {
+    display: none; width: 100%;
+    animation: screenIn 0.6s cubic-bezier(0.16,1,0.3,1);
+  }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+  @keyframes screenIn {
+    0% { opacity: 0; transform: translateX(60px) scale(0.97); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+  }
+
+  /* ========== TITLE SCREEN ========== */
+  .title-screen {
+    justify-content: center; min-height: 100vh; padding: 40px 20px; gap: 50px;
+  }
+
+  .logo-container {
+    text-align: center;
+    animation: logoFloat 4s ease-in-out infinite;
+  }
+  @keyframes logoFloat {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .logo-sub {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px; font-weight: 300;
+    letter-spacing: 12px; text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 10px;
+  }
+
+  .logo-main {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(60px, 12vw, 130px);
+    font-weight: 900;
+    letter-spacing: 6px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta), var(--neon-yellow));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 40px rgba(0,240,255,0.3)) drop-shadow(0 0 80px rgba(255,0,229,0.2));
+    position: relative;
+  }
+  .logo-main::after {
+    content: 'WORD RACE';
+    position: absolute; left: 0; top: 0;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta), var(--neon-yellow));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: blur(20px); opacity: 0.5; z-index: -1;
+  }
+  .logo-main::before {
+    content: '';
+    position: absolute;
+    left: -20px; right: -20px; top: 50%; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-magenta), transparent);
+    transform: translateY(-50%);
+    opacity: 0; z-index: -1;
+    animation: logoStripe 4s ease-in-out infinite;
+  }
+  @keyframes logoStripe {
+    0%,100% { opacity: 0; left: -200px; right: 200px; }
+    50% { opacity: 0.7; left: -20px; right: -20px; }
+  }
+
+  .logo-tagline {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px; font-weight: 500;
+    letter-spacing: 8px; text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    margin-top: 16px;
+  }
+
+  .logo-flags {
+    display: flex; justify-content: center; gap: 20px;
+    font-size: 52px;
+    margin-bottom: 12px;
+    animation: flagWave 2s ease-in-out infinite;
+  }
+  @keyframes flagWave {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  .logo-divider {
+    width: 400px; max-width: 80vw; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-magenta), transparent);
+    margin: 12px auto;
+    position: relative;
+  }
+  .logo-divider::after {
+    content: ''; position: absolute;
+    left: 50%; top: -5px;
+    width: 12px; height: 12px;
+    background: var(--neon-yellow);
+    border-radius: 50%;
+    transform: translateX(-50%);
+    box-shadow: 0 0 20px var(--neon-yellow), 0 0 40px var(--neon-yellow);
+  }
+
+  .title-actions {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+
+  /* ========== BUTTONS ========== */
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px; font-weight: 700;
+    letter-spacing: 3px; text-transform: uppercase;
+    border: none; cursor: pointer;
+    padding: 18px 50px;
+    position: relative; overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta));
+    color: #fff;
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    box-shadow: 0 0 30px rgba(0,240,255,0.3), 0 0 60px rgba(255,0,229,0.15);
+  }
+  .btn-primary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 50px rgba(0,240,255,0.5), 0 0 100px rgba(255,0,229,0.3);
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.2) 50%, transparent 60%);
+    transform: translateX(-100%);
+    transition: transform 0.6s;
+  }
+  .btn-primary:hover::before { transform: translateX(100%); }
+
+  .btn-secondary {
+    background: var(--glass);
+    color: rgba(255,255,255,0.7);
+    border: 1px solid var(--glass-border);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+  .btn-secondary:hover {
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border-color: rgba(255,255,255,0.2);
+  }
+
+  .btn-team {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 600;
+    padding: 10px 20px;
+    border: 2px solid; background: transparent;
+    cursor: pointer; letter-spacing: 2px;
+    transition: all 0.3s;
+  }
+  .btn-team:hover { transform: scale(1.05); }
+
+  .btn-icon {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: var(--glass);
+    color: #fff; font-size: 20px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+  .btn-icon:hover {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 20px rgba(0,240,255,0.3);
+  }
+
+  /* ========== SETUP SCREEN ========== */
+  .setup-screen {
+    min-height: 100vh; padding: 40px 20px; gap: 30px;
+  }
+
+  .setup-header {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px; font-weight: 700;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px; width: 100%; max-width: 1100px;
+  }
+
+  .setup-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--glass-border);
+    border-radius: 2px;
+    padding: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  .setup-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta));
+  }
+
+  .card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--neon-cyan);
+    margin-bottom: 24px;
+  }
+
+  .card-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .card-row:last-child { margin-bottom: 0; }
+
+  .card-label {
+    font-size: 15px; font-weight: 500;
+    color: rgba(255,255,255,0.6);
+  }
+
+  /* ========== CUSTOM INPUTS ========== */
+  .stepper {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .stepper-btn {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: var(--glass); color: #fff;
+    font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .stepper-btn:hover {
+    border-color: var(--neon-cyan);
+    background: rgba(0,240,255,0.1);
+  }
+  .stepper-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px; font-weight: 700;
+    min-width: 40px; text-align: center;
+  }
+
+  .time-input {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px; font-weight: 700;
+    background: transparent; border: none;
+    border-bottom: 2px solid rgba(255,255,255,0.15);
+    color: #fff; text-align: center;
+    width: 80px; padding: 4px 0;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+  .time-input:focus { border-color: var(--neon-cyan); }
+  .time-unit {
+    font-size: 13px; color: rgba(255,255,255,0.4);
+    margin-left: 6px; font-weight: 500;
+  }
+
+  /* ========== RACE TYPE SELECTOR ========== */
+  .race-types {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .race-type-btn {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 2px;
+    cursor: pointer; transition: all 0.3s;
+    text-align: left;
+  }
+  .race-type-btn:hover { background: rgba(255,255,255,0.06); }
+  .race-type-btn.selected {
+    border-color: var(--neon-cyan);
+    background: rgba(0,240,255,0.06);
+    box-shadow: 0 0 20px rgba(0,240,255,0.1);
+  }
+  .race-type-icon {
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 2px; flex-shrink: 0;
+  }
+  .race-type-btn.selected .race-type-icon {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 15px rgba(0,240,255,0.2);
+  }
+  .race-type-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+  .race-type-desc {
+    font-size: 13px; color: rgba(255,255,255,0.4);
+    margin-top: 2px;
+  }
+
+  /* ========== FILE UPLOAD ========== */
+  .upload-zone {
+    border: 2px dashed rgba(255,255,255,0.12);
+    border-radius: 2px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--neon-cyan);
+    background: rgba(0,240,255,0.03);
+  }
+  .upload-zone.loaded {
+    border-color: var(--neon-green);
+    background: rgba(57,255,20,0.03);
+  }
+  .upload-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+  .upload-text { font-size: 14px; color: rgba(255,255,255,0.4); }
+  .upload-text strong { color: var(--neon-cyan); }
+  .upload-filename {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px; font-weight: 600;
+    color: var(--neon-green);
+    margin-top: 8px; letter-spacing: 1px;
+  }
+  #jsonFileInput { display: none; }
+
+  /* ========== GAME SCREEN ========== */
+  .game-screen {
+    min-height: 100vh; padding: 20px; gap: 0; width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* Top Bar */
+  .game-top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; max-width: 1400px;
+    padding: 12px 0; margin-bottom: 16px;
+  }
+  .game-logo-sm {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px; font-weight: 800;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .race-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 3px; text-transform: uppercase;
+    padding: 6px 16px;
+    border: 1px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+  }
+  .top-bar-actions { display: flex; gap: 10px; }
+
+  /* Score Panels */
+  .scores-row {
+    display: flex; gap: 16px; width: 100%; max-width: 1400px;
+    margin-bottom: 20px;
+  }
+  .team-panel {
+    flex: 1;
+    background: var(--bg-panel);
+    border: 1px solid var(--glass-border);
+    border-radius: 2px;
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; overflow: hidden;
+    transition: all 0.4s;
+  }
+  .team-panel::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .team-panel::after {
+    content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 2px;
+    transition: width 0.6s cubic-bezier(0.16,1,0.3,1);
+  }
+  .team-panel.active-team::after { width: 100%; }
+  .team-panel.t1::after { background: linear-gradient(90deg, var(--team1), transparent); }
+  .team-panel.t2::after { background: linear-gradient(90deg, var(--team2), transparent); }
+  .team-panel.t3::after { background: linear-gradient(90deg, var(--team3), transparent); }
+  .team-panel.t1::before { background: var(--team1); }
+  .team-panel.t2::before { background: var(--team2); }
+  .team-panel.t3::before { background: var(--team3); }
+  .team-panel.active-team {
+    box-shadow: 0 0 30px rgba(0,240,255,0.15);
+    border-color: rgba(255,255,255,0.2);
+    transform: scale(1.03);
+  }
+  .team-panel.active-team.t1 { box-shadow: 0 0 30px rgba(0,240,255,0.3), inset 0 0 30px rgba(0,240,255,0.04); border-color: var(--team1); }
+  .team-panel.active-team.t2 { box-shadow: 0 0 30px rgba(255,0,229,0.3), inset 0 0 30px rgba(255,0,229,0.04); border-color: var(--team2); }
+  .team-panel.active-team.t3 { box-shadow: 0 0 30px rgba(255,230,0,0.3), inset 0 0 30px rgba(255,230,0,0.04); border-color: var(--team3); }
+
+  .turn-indicator {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 2px;
+    display: none;
+    animation: turnPulse 1.5s ease-in-out infinite;
+  }
+  .team-panel.active-team .turn-indicator { display: inline-block; }
+  .team-panel.t1 .turn-indicator { background: rgba(0,240,255,0.15); color: var(--team1); }
+  .team-panel.t2 .turn-indicator { background: rgba(255,0,229,0.15); color: var(--team2); }
+  .team-panel.t3 .turn-indicator { background: rgba(255,230,0,0.15); color: var(--team3); }
+  @keyframes turnPulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .answer-input-row {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 28px;
+  }
+  .answer-input-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    white-space: nowrap;
+  }
+  .answer-input {
+    flex: 1;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 24px; font-weight: 700;
+    letter-spacing: 2px;
+    background: rgba(255,255,255,0.04);
+    border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 2px;
+    color: #fff;
+    padding: 14px 20px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .answer-input:focus {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 20px rgba(0,240,255,0.15);
+  }
+  .answer-input::placeholder {
+    color: rgba(255,255,255,0.15);
+    font-weight: 400;
+  }
+
+  /* Buzzer area (Duel Mode) */
+  .buzzer-area {
+    display: none;
+    justify-content: space-between; align-items: center;
+    gap: 120px;
+    width: 100%; max-width: 1400px;
+    padding: 16px 0;
+  }
+  .buzzer-area.visible { display: flex; }
+
+  .buzzer-wrapper {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .buzzer-btn {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    border: 4px solid;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: #fff;
+    position: relative;
+    transition: all 0.15s cubic-bezier(0.16,1,0.3,1);
+    background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.12), transparent 60%);
+  }
+  .buzzer-btn::after {
+    content: '';
+    position: absolute; inset: 6px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.08);
+  }
+  .buzzer-btn.t1 { border-color: var(--team1); box-shadow: 0 0 20px rgba(0,240,255,0.15), inset 0 0 20px rgba(0,240,255,0.08); }
+  .buzzer-btn.t2 { border-color: var(--team2); box-shadow: 0 0 20px rgba(255,0,229,0.15), inset 0 0 20px rgba(255,0,229,0.08); }
+  .buzzer-btn.t3 { border-color: var(--team3); box-shadow: 0 0 20px rgba(255,230,0,0.15), inset 0 0 20px rgba(255,230,0,0.08); }
+  .buzzer-btn:hover:not(:disabled) { transform: scale(1.1); }
+  .buzzer-btn.t1:hover:not(:disabled) { box-shadow: 0 0 40px rgba(0,240,255,0.35), inset 0 0 30px rgba(0,240,255,0.15); }
+  .buzzer-btn.t2:hover:not(:disabled) { box-shadow: 0 0 40px rgba(255,0,229,0.35), inset 0 0 30px rgba(255,0,229,0.15); }
+  .buzzer-btn.t3:hover:not(:disabled) { box-shadow: 0 0 40px rgba(255,230,0,0.35), inset 0 0 30px rgba(255,230,0,0.15); }
+  .buzzer-btn:active:not(:disabled) { transform: scale(0.92); }
+  .buzzer-btn:disabled { opacity: 0.25; cursor: not-allowed; transform: scale(1); }
+  .buzzer-btn.buzzed {
+    animation: buzzerFlash 0.4s ease-out;
+  }
+  .buzzer-btn.buzzed.t1 { box-shadow: 0 0 60px rgba(0,240,255,0.6), inset 0 0 40px rgba(0,240,255,0.25); }
+  .buzzer-btn.buzzed.t2 { box-shadow: 0 0 60px rgba(255,0,229,0.6), inset 0 0 40px rgba(255,0,229,0.25); }
+  .buzzer-btn.buzzed.t3 { box-shadow: 0 0 60px rgba(255,230,0,0.6), inset 0 0 40px rgba(255,230,0,0.25); }
+  @keyframes buzzerFlash {
+    0% { transform: scale(1.2); }
+    100% { transform: scale(1.05); }
+  }
+  .buzzer-team-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* Mode toggle in setup */
+  .mode-toggle {
+    display: flex; gap: 0;
+  }
+  .mode-toggle-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 10px 18px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--glass); color: rgba(255,255,255,0.4);
+    cursor: pointer; transition: all 0.3s;
+  }
+  .mode-toggle-btn:first-child { border-right: none; }
+  .mode-toggle-btn.active {
+    background: rgba(0,240,255,0.08);
+    border-color: var(--neon-cyan);
+    color: var(--neon-cyan);
+  }
+
+  /* Duel mode: options disabled until buzz */
+  .task-options.duel-locked .task-option {
+    pointer-events: none; opacity: 0.3;
+  }
+  .task-options.duel-unlocked .task-option {
+    pointer-events: auto; opacity: 1;
+  }
+  /* T/F/NG Buttons */
+  .tfng-area {
+    display: none;
+    margin-top: 28px;
+    gap: 14px;
+  }
+  .tfng-area.visible { display: flex; flex-wrap: wrap; }
+  .tfng-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 3px; text-transform: uppercase;
+    padding: 16px 32px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: var(--glass); color: rgba(255,255,255,0.7);
+    cursor: pointer; transition: all 0.3s;
+    flex: 1; min-width: 120px; text-align: center;
+  }
+  .tfng-btn:hover:not(:disabled) {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.3);
+    color: #fff;
+  }
+  .tfng-btn.correct {
+    border-color: var(--neon-green);
+    background: rgba(57,255,20,0.1);
+    color: var(--neon-green);
+    box-shadow: 0 0 20px rgba(57,255,20,0.15);
+  }
+  .tfng-btn.incorrect {
+    border-color: var(--neon-red);
+    background: rgba(255,0,60,0.08);
+    color: var(--neon-red);
+  }
+  .tfng-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .tfng-area.duel-locked .tfng-btn { pointer-events: none; opacity: 0.3; }
+  .tfng-area.duel-unlocked .tfng-btn { pointer-events: auto; opacity: 1; }
+
+  .team-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 2px;
+  }
+  .team-panel.t1 .team-name { color: var(--team1); }
+  .team-panel.t2 .team-name { color: var(--team2); }
+  .team-panel.t3 .team-name { color: var(--team3); }
+
+  .team-streak {
+    font-size: 11px; color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+  }
+
+  .team-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 42px; font-weight: 900;
+    line-height: 1;
+  }
+  .team-panel.t1 .team-score { color: var(--team1); text-shadow: 0 0 20px rgba(0,240,255,0.4); }
+  .team-panel.t2 .team-score { color: var(--team2); text-shadow: 0 0 20px rgba(255,0,229,0.4); }
+  .team-panel.t3 .team-score { color: var(--team3); text-shadow: 0 0 20px rgba(255,230,0,0.4); }
+
+  .score-btns {
+    display: flex; flex-direction: column; gap: 4px; margin-left: 16px;
+  }
+  .score-btn {
+    width: 32px; height: 28px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--glass); color: #fff;
+    font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .score-btn:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.3);
+  }
+
+  /* Timer */
+  .timer-section {
+    width: 100%; max-width: 1400px;
+    display: flex; align-items: center; justify-content: center;
+    gap: 30px; margin-bottom: 20px;
+  }
+  .timer-display {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(50px, 8vw, 90px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(255,255,255,0.2);
+    transition: color 0.3s, text-shadow 0.3s;
+    min-width: 260px; text-align: center;
+  }
+  .timer-display.warning {
+    color: var(--neon-orange);
+    text-shadow: 0 0 40px rgba(255,106,0,0.4);
+    animation: timerPulse 1s ease-in-out infinite;
+  }
+  .timer-display.danger {
+    color: var(--neon-red);
+    text-shadow: 0 0 50px rgba(255,0,60,0.5);
+    animation: timerPulse 0.5s ease-in-out infinite;
+  }
+  @keyframes timerPulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  .timer-controls { display: flex; gap: 10px; }
+  .timer-btn {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: var(--glass); color: #fff;
+    font-size: 22px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+  .timer-btn:hover {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 20px rgba(0,240,255,0.3);
+    transform: scale(1.1);
+  }
+  .timer-btn.active {
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta));
+    border-color: transparent;
+    box-shadow: 0 0 30px rgba(0,240,255,0.4);
+  }
+
+  /* Timer progress bar */
+  .timer-bar-container {
+    width: 100%; max-width: 1400px;
+    height: 6px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .timer-bar-container::after {
+    content: '';
+    position: absolute; right: 0; top: -2px; bottom: -2px; width: 40px;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 5px,
+      transparent 5px, transparent 10px
+    );
+    border-left: 2px solid rgba(255,255,255,0.3);
+  }
+  .timer-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta));
+    transition: width 0.3s linear;
+    position: relative;
+  }
+  .timer-bar.warning { background: linear-gradient(90deg, var(--neon-orange), var(--neon-red)); }
+  .timer-bar::after {
+    content: '';
+    position: absolute; right: 0; top: -4px; bottom: -4px; width: 20px;
+    background: inherit; filter: blur(8px); opacity: 0.8;
+  }
+
+  /* Task Display */
+  .task-area {
+    width: 100%; max-width: 1400px;
+    flex: 1; display: flex; flex-direction: column;
+  }
+
+  .task-counter {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    margin-bottom: 12px;
+  }
+
+  .task-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--glass-border);
+    border-radius: 2px;
+    padding: 40px;
+    flex: 1;
+    display: flex; flex-direction: column;
+    position: relative; overflow: visible;
+    min-height: 250px;
+  }
+  .task-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta), var(--neon-cyan));
+    background-size: 400px 3px;
+    animation: taskStripeShimmer 3s linear infinite;
+  }
+  @keyframes taskStripeShimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+
+  .task-type-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--neon-yellow);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .word-class-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 5px 14px;
+    border: 1px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+    background: rgba(0,240,255,0.06);
+    display: inline-block;
+  }
+
+  .write-in-hint {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px;
+    padding: 20px 28px;
+    background: rgba(255,255,255,0.02);
+    border: 1px dashed rgba(255,255,255,0.12);
+    border-radius: 2px;
+  }
+  .write-in-icon {
+    font-size: 28px; opacity: 0.4; flex-shrink: 0;
+  }
+  .write-in-text {
+    font-size: 16px; color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+    line-height: 1.5;
+  }
+  .write-in-text strong {
+    color: var(--neon-cyan);
+    font-weight: 600;
+  }
+
+  .context-sentence {
+    margin-top: 20px;
+    padding: 16px 24px;
+    background: rgba(255,230,0,0.03);
+    border-left: 3px solid var(--neon-yellow);
+    font-size: 16px;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.6;
+    font-style: italic;
+  }
+  .context-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--neon-yellow);
+    margin-bottom: 6px;
+    font-style: normal;
+    opacity: 0.7;
+  }
+
+  .task-question {
+    font-size: 28px; font-weight: 600;
+    line-height: 1.5;
+    color: rgba(255,255,255,0.95);
+    flex: 1;
+  }
+
+  .task-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-top: 30px;
+  }
+  .task-option {
+    padding: 16px 24px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 2px;
+    font-size: 17px; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .task-option:hover {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.2);
+  }
+  .task-option.correct {
+    border-color: var(--neon-green);
+    background: rgba(57,255,20,0.08);
+    box-shadow: 0 0 20px rgba(57,255,20,0.15);
+  }
+  .task-option.incorrect {
+    border-color: var(--neon-red);
+    background: rgba(255,0,60,0.08);
+  }
+  .option-letter {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 700;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Task Navigation */
+  .task-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 20px; width: 100%; max-width: 1400px;
+  }
+  .nav-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 14px 30px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: var(--glass); color: rgba(255,255,255,0.6);
+    cursor: pointer; transition: all 0.3s;
+  }
+  .nav-btn:hover {
+    border-color: var(--neon-cyan); color: #fff;
+    box-shadow: 0 0 15px rgba(0,240,255,0.15);
+  }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-btn:disabled:hover { border-color: rgba(255,255,255,0.15); box-shadow: none; color: rgba(255,255,255,0.6); }
+
+  .reveal-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 14px 30px;
+    border: 1px solid var(--neon-yellow);
+    background: rgba(255,230,0,0.06); color: var(--neon-yellow);
+    cursor: pointer; transition: all 0.3s;
+  }
+  .reveal-btn:hover {
+    background: rgba(255,230,0,0.12);
+    box-shadow: 0 0 20px rgba(255,230,0,0.15);
+  }
+
+  /* ========== EMPTY / WAITING STATE ========== */
+  .waiting-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100%; min-height: 250px;
+    gap: 20px;
+  }
+  .waiting-icon {
+    font-size: 60px; opacity: 0.2;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(1.05); }
+  }
+  .waiting-text {
+    font-size: 16px; color: rgba(255,255,255,0.3);
+    letter-spacing: 2px;
+  }
+
+  /* ========== ANSWER REVEAL OVERLAY ========== */
+  .answer-overlay {
+    display: none;
+    position: absolute; inset: 0;
+    background: rgba(10,10,26,0.92);
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 16px;
+    z-index: 10;
+    animation: fadeIn 0.3s;
+  }
+  .answer-overlay.visible { display: flex; }
+  @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  .answer-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 4px; text-transform: uppercase;
+    color: var(--neon-green);
+  }
+  .answer-text {
+    font-size: 32px; font-weight: 700;
+    color: #fff; text-align: center;
+    max-width: 80%; line-height: 1.4;
+  }
+  .answer-word-class {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--neon-cyan);
+    padding: 4px 14px;
+    border: 1px solid var(--neon-cyan);
+    background: rgba(0,240,255,0.06);
+    display: none;
+  }
+  .answer-word-class.visible { display: inline-block; }
+  .answer-context {
+    display: none;
+    font-size: 25px; color: rgba(255,255,255,0.4);
+    font-style: italic; text-align: center;
+    max-width: 70%; line-height: 1.6;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .answer-context.visible { display: block; }
+
+  /* ========== PROMPTS SCREEN ========== */
+  .prompts-screen {
+    min-height: 100vh; padding: 40px 20px; gap: 30px;
+  }
+
+  .prompt-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--glass-border);
+    border-radius: 2px;
+    padding: 30px;
+    width: 100%; max-width: 900px;
+    position: relative; overflow: hidden;
+  }
+  .prompt-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta));
+  }
+
+  .prompt-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .prompt-title.t1 { color: var(--neon-cyan); }
+  .prompt-title.t2 { color: var(--neon-magenta); }
+  .prompt-title.t3 { color: var(--neon-yellow); }
+
+  .prompt-text {
+    font-family: 'Rajdhani', monospace;
+    font-size: 13px; line-height: 1.8;
+    color: rgba(255,255,255,0.6);
+    background: rgba(0,0,0,0.3);
+    padding: 20px;
+    border-radius: 2px;
+    white-space: pre-wrap;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .prompt-text::-webkit-scrollbar { width: 4px; }
+  .prompt-text::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
+
+  .copy-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 8px 20px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: var(--glass); color: rgba(255,255,255,0.6);
+    cursor: pointer; margin-top: 12px;
+    transition: all 0.3s;
+  }
+  .copy-btn:hover { border-color: var(--neon-cyan); color: #fff; }
+
+
+
+  /* ========== HELP MODAL ========== */
+  .help-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(4, 4, 18, 0.94);
+    backdrop-filter: blur(8px);
+    padding: 30px 20px;
+    align-items: center;
+    justify-content: center;
+  }
+  .help-overlay.visible { display: flex; }
+
+  .help-dialog {
+    width: min(1000px, 96vw);
+    max-height: calc(100vh - 60px);
+    background: var(--bg-panel);
+    border: 1px solid rgba(0,240,255,0.25);
+    box-shadow: 0 0 50px rgba(0,240,255,0.12), 0 0 90px rgba(255,0,229,0.08);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .help-dialog::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta), var(--neon-yellow));
+    z-index: 2;
+  }
+  .help-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px 28px 18px;
+    border-bottom: 1px solid var(--glass-border);
+    flex-shrink: 0;
+  }
+  .help-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .help-close {
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: var(--glass);
+    color: rgba(255,255,255,0.75);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    transition: all 0.25s;
+    flex-shrink: 0;
+  }
+  .help-close:hover {
+    color: #fff;
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 20px rgba(0,240,255,0.2);
+  }
+  .help-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 24px 28px 30px;
+    line-height: 1.6;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,240,255,0.35) rgba(255,255,255,0.04);
+  }
+  .help-body::-webkit-scrollbar { width: 8px; }
+  .help-body::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
+  .help-body::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.3); }
+
+  .help-intro {
+    font-size: 17px;
+    color: rgba(255,255,255,0.78);
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    border-left: 3px solid var(--neon-cyan);
+    background: rgba(0,240,255,0.04);
+  }
+  .help-section { margin-bottom: 28px; }
+  .help-section:last-child { margin-bottom: 0; }
+  .help-section h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--neon-cyan);
+    margin-bottom: 14px;
+  }
+  .help-section p,
+  .help-section li {
+    font-size: 15px;
+    color: rgba(255,255,255,0.68);
+  }
+  .help-section ul,
+  .help-section ol { padding-left: 22px; }
+  .help-section li { margin-bottom: 8px; }
+  .help-section strong { color: #fff; font-weight: 700; }
+
+  .help-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .help-card {
+    border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.025);
+    padding: 16px 18px;
+  }
+  .help-card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--neon-yellow);
+    margin-bottom: 7px;
+  }
+  .help-card p { margin: 0; }
+  .help-key {
+    display: inline-block;
+    min-width: 34px;
+    padding: 2px 7px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.04);
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .help-note {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255,230,0,0.18);
+    background: rgba(255,230,0,0.035);
+    color: rgba(255,255,255,0.62);
+    font-size: 14px;
+  }
+
+  @media (max-width: 768px) {
+    .help-overlay { padding: 12px; }
+    .help-dialog { width: 100%; max-height: calc(100vh - 24px); }
+    .help-header { padding: 20px 18px 14px; }
+    .help-title { font-size: 17px; letter-spacing: 2px; }
+    .help-body { padding: 18px; }
+    .help-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ========== RESULTS OVERLAY ========== */
+  .results-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(10,10,26,0.95);
+    align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+  .results-overlay.visible { display: flex; }
+
+  .results-trophy {
+    font-size: 80px; margin-bottom: 20px;
+    animation: trophySpin 1s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes trophySpin {
+    0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+    60% { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  .results-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px; font-weight: 900;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--neon-yellow), var(--neon-orange));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 40px;
+  }
+  .results-teams {
+    display: flex; gap: 30px; margin-bottom: 40px;
+  }
+  .result-team {
+    text-align: center; padding: 30px 40px;
+    background: var(--bg-panel);
+    border: 1px solid var(--glass-border);
+    border-radius: 2px; min-width: 180px;
+  }
+  .result-team.winner { border-color: var(--neon-yellow); box-shadow: 0 0 40px rgba(255,230,0,0.2); }
+  .result-rank {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 3px; color: var(--neon-yellow);
+    margin-bottom: 8px;
+  }
+  .result-team-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .result-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 48px; font-weight: 900;
+  }
+
+  /* ========== SOUND TOGGLE ========== */
+  .sound-toggle {
+    position: fixed; bottom: 20px; right: 20px; z-index: 50;
+  }
+
+  /* ========== RESPONSIVE ========== */
+  @media (max-width: 768px) {
+    .scores-row { flex-direction: column; }
+    .task-options { grid-template-columns: 1fr; }
+    .timer-display { font-size: 50px; min-width: 180px; }
+    .task-question { font-size: 22px; }
+    .setup-grid { grid-template-columns: 1fr; }
+    .results-teams { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Background Effects -->
+<div class="bg-grid"></div>
+<div class="bg-glow g1"></div>
+<div class="bg-glow g2"></div>
+<div class="bg-glow g3"></div>
+<div class="speed-lines" id="speedLines"></div>
+<div class="checkered-top"></div>
+<div class="checkered-bottom"></div>
+<div class="particles" id="particles"></div>
+
+<div class="app" id="app">
+
+  <!-- ==================== TITLE SCREEN ==================== -->
+  <div class="screen active" id="titleScreen">
+    <div class="title-screen">
+      <div class="logo-container">
+        <div class="logo-flags">🏎️ 🏁 🏎️</div>
+        <div class="logo-sub">The Ultimate</div>
+        <div class="logo-main">WORD RACE</div>
+        <div class="logo-divider"></div>
+        <div class="logo-tagline">Knowledge • Speed • Glory</div>
+      </div>
+      <div class="title-actions">
+        <button class="btn btn-primary" onclick="showScreen('setupScreen')">START GAME</button>
+        <button class="btn btn-secondary" onclick="openHelp()">HELP</button>
+        <button class="btn btn-secondary" onclick="openPrompts()">VIEW PROMPTS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETUP SCREEN ==================== -->
+  <div class="screen" id="setupScreen">
+    <div class="setup-screen">
+      <div class="setup-header">GAME SETUP</div>
+
+      <div class="setup-grid">
+        <!-- Teams Card -->
+        <div class="setup-card">
+          <div class="card-title">⚡ Teams</div>
+          <div class="card-row">
+            <span class="card-label">Number of Teams</span>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="changeTeams(-1)">−</button>
+              <span class="stepper-val" id="teamCount">2</span>
+              <button class="stepper-btn" onclick="changeTeams(1)">+</button>
+            </div>
+          </div>
+          <div id="teamNames" style="margin-top: 20px;"></div>
+          <div class="card-row" style="margin-top:18px;">
+            <span class="card-label">Game Mode</span>
+            <div class="mode-toggle">
+              <button class="mode-toggle-btn active" id="modeTurns" onclick="setGameMode('turns')">TURNS</button>
+              <button class="mode-toggle-btn" id="modeDuel" onclick="setGameMode('duel')">DUEL</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timer Card -->
+        <div class="setup-card">
+          <div class="card-title">⏱ Timer</div>
+          <div class="card-row">
+            <span class="card-label">Time per Task</span>
+            <div style="display:flex;align-items:baseline;">
+              <input type="number" class="time-input" id="taskTime" value="60" min="10" max="600">
+              <span class="time-unit">SEC</span>
+            </div>
+          </div>
+          <div class="card-row">
+            <span class="card-label">Warning Sound at</span>
+            <div style="display:flex;align-items:baseline;">
+              <input type="number" class="time-input" id="warningTime" value="10" min="3" max="60">
+              <span class="time-unit">SEC</span>
+            </div>
+          </div>
+          <div class="card-row">
+            <span class="card-label">Points per Correct</span>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="changePoints(-1)">−</button>
+              <span class="stepper-val" id="pointsVal">10</span>
+              <button class="stepper-btn" onclick="changePoints(1)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Race Type Card -->
+        <div class="setup-card">
+          <div class="card-title">🏁 Race Type</div>
+          <div class="race-types">
+            <div class="race-type-btn selected" onclick="selectRaceType(this, 'definitions')">
+              <div class="race-type-icon">📖</div>
+              <div>
+                <div class="race-type-name">Definitions</div>
+                <div class="race-type-desc">Guess the word from its definition</div>
+              </div>
+            </div>
+            <div class="race-type-btn" onclick="selectRaceType(this, 'comprehension')">
+              <div class="race-type-icon">🧠</div>
+              <div>
+                <div class="race-type-name">Comprehension</div>
+                <div class="race-type-desc">Questions based on the source text</div>
+              </div>
+            </div>
+            <div class="race-type-btn" onclick="selectRaceType(this, 'mixed')">
+              <div class="race-type-icon">🔀</div>
+              <div>
+                <div class="race-type-name">Mixed Challenge</div>
+                <div class="race-type-desc">Varied language tasks &amp; puzzles</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Card -->
+        <div class="setup-card">
+          <div class="card-title">📁 Load Questions</div>
+          <div class="upload-zone" id="uploadZone" onclick="document.getElementById('jsonFileInput').click()">
+            <div class="upload-icon">⬆</div>
+            <div class="upload-text">Drop <strong>JSON file</strong> here or click to browse</div>
+            <div class="upload-filename" id="uploadFilename"></div>
+          </div>
+          <input type="file" id="jsonFileInput" accept=".json">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:16px;margin-top:20px;">
+        <button class="btn btn-secondary" onclick="showScreen('titleScreen')">← BACK</button>
+        <button class="btn btn-primary" onclick="startGame()">LAUNCH RACE →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <div class="screen" id="gameScreen">
+    <div class="game-screen">
+      <!-- Top Bar -->
+      <div class="game-top-bar">
+        <div class="game-logo-sm">WORD RACE</div>
+        <div class="race-badge" id="raceBadge">DEFINITIONS</div>
+        <div class="top-bar-actions">
+          <button class="btn-icon" onclick="showResults()" title="End Race">🏁</button>
+          <button class="btn-icon" onclick="showScreen('setupScreen')" title="Settings">⚙</button>
+        </div>
+      </div>
+
+      <!-- Team Scores -->
+      <div class="scores-row" id="scoresRow"></div>
+
+      <!-- Timer -->
+      <div class="timer-section">
+        <div class="timer-controls">
+          <button class="timer-btn" id="playPauseBtn" onclick="toggleTimer()" title="Start/Pause">▶</button>
+          <button class="timer-btn" onclick="resetTimer()" title="Reset Timer">↺</button>
+        </div>
+        <div class="timer-display" id="timerDisplay">1:00</div>
+      </div>
+      <div class="timer-bar-container">
+        <div class="timer-bar" id="timerBar" style="width:100%"></div>
+      </div>
+
+      <!-- Buzzer Area (Duel Mode) -->
+      <div class="buzzer-area" id="buzzerArea">
+        <div class="buzzer-wrapper">
+          <button class="buzzer-btn t1" id="buzzer0" onclick="buzzerPress(0)">BUZZ!</button>
+          <span class="buzzer-team-name" id="buzzerName0">TEAM ALPHA</span>
+        </div>
+        <div class="buzzer-wrapper">
+          <button class="buzzer-btn t2" id="buzzer1" onclick="buzzerPress(1)">BUZZ!</button>
+          <span class="buzzer-team-name" id="buzzerName1">TEAM BETA</span>
+        </div>
+        <div class="buzzer-wrapper" id="buzzerWrapper2" style="display:none;">
+          <button class="buzzer-btn t3" id="buzzer2" onclick="buzzerPress(2)">BUZZ!</button>
+          <span class="buzzer-team-name" id="buzzerName2">TEAM GAMMA</span>
+        </div>
+      </div>
+
+      <!-- Task Area -->
+      <div class="task-area">
+        <div class="task-counter" id="taskCounter">QUESTION 1 OF 1</div>
+        <div class="task-card" id="taskCard">
+          <div class="waiting-state" id="waitingState">
+            <div class="waiting-icon">🏎</div>
+            <div class="waiting-text">Load a JSON file to begin the race</div>
+          </div>
+          <div id="taskContent" style="display:none;">
+            <div class="task-type-badge" id="taskType"></div>
+            <div class="task-question" id="taskQuestion"></div>
+            <div id="taskContext"></div>
+            <div id="taskWriteIn"></div>
+            <div class="answer-input-row" id="answerInputRow" style="display:none;">
+              <span class="answer-input-label" id="answerInputLabel">ANSWER:</span>
+              <input type="text" class="answer-input" id="answerInput" placeholder="Type your answer..." autocomplete="off">
+            </div>
+            <div class="task-options" id="taskOptions"></div>
+            <div class="tfng-area" id="tfngArea">
+              <button class="tfng-btn" onclick="selectTFNG(this, 'TRUE')">TRUE</button>
+              <button class="tfng-btn" onclick="selectTFNG(this, 'FALSE')">FALSE</button>
+              <button class="tfng-btn" onclick="selectTFNG(this, 'NOT GIVEN')">NOT GIVEN</button>
+            </div>
+          </div>
+          <div class="answer-overlay" id="answerOverlay">
+            <div class="answer-label" id="answerLabel">✓ CORRECT ANSWER</div>
+            <div class="answer-word-class" id="answerWordClass"></div>
+            <div class="answer-text" id="answerText"></div>
+            <div class="answer-context" id="answerContext"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task Navigation -->
+      <div class="task-nav">
+        <button class="nav-btn" id="prevBtn" onclick="prevTask()" disabled>← PREV</button>
+        <button class="reveal-btn" onclick="revealAnswer()">REVEAL ANSWER</button>
+        <button class="nav-btn" id="nextBtn" onclick="nextTask()">NEXT →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROMPTS SCREEN ==================== -->
+  <div class="screen" id="promptsScreen">
+    <div class="prompts-screen">
+      <div class="setup-header">JSON GENERATION PROMPTS</div>
+      <p style="color:rgba(255,255,255,0.4);max-width:700px;text-align:center;line-height:1.6;margin-bottom:10px;">
+        Use these prompts with ChatGPT or another capable AI to generate compatible JSON question files from your source material (DOCX, TXT, PDF). Upload or paste your source text with the prompt. The AI will collect any missing settings before generating the downloadable JSON file.
+      </p>
+
+      <div class="prompt-card">
+        <div class="prompt-title t1">📖 Prompt 1 — Word Definitions Race (Write-In)</div>
+        <div class="prompt-text" id="prompt1Text"></div>
+        <button class="copy-btn" onclick="copyPrompt('prompt1Text')">COPY PROMPT</button>
+      </div>
+
+      <div class="prompt-card">
+        <div class="prompt-title t2">🧠 Prompt 2 — Comprehension Race (Write-In + T/F/NG)</div>
+        <div class="prompt-text" id="prompt2Text"></div>
+        <button class="copy-btn" onclick="copyPrompt('prompt2Text')">COPY PROMPT</button>
+      </div>
+
+      <div class="prompt-card">
+        <div class="prompt-title t3">🔀 Prompt 3 — Mixed Language Challenge (Write-In)</div>
+        <div class="prompt-text" id="prompt3Text"></div>
+        <button class="copy-btn" onclick="copyPrompt('prompt3Text')">COPY PROMPT</button>
+      </div>
+
+      <button class="btn btn-secondary" onclick="showScreen('titleScreen')" style="margin-top:10px;">← BACK</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- ==================== HELP MODAL ==================== -->
+<div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" onclick="helpBackdropClick(event)">
+  <div class="help-dialog">
+    <div class="help-header">
+      <div class="help-title" id="helpTitle">WORD RACE — HELP</div>
+      <button class="help-close" onclick="closeHelp()" aria-label="Close Help" title="Close Help">×</button>
+    </div>
+    <div class="help-body">
+      <div class="help-intro">
+        <strong>WORD RACE</strong> is a browser-based classroom team quiz game for practising English vocabulary, reading comprehension and language accuracy. Load a compatible JSON question pack, choose the teams and race settings, then work through the questions against the clock. The app supports both turn-based play and a buzzer-style duel.
+      </div>
+
+      <div class="help-section">
+        <h3>1. Getting Started</h3>
+        <ol>
+          <li>On the opening screen, choose <strong>START GAME</strong>.</li>
+          <li>Set the number of teams, edit team names if needed, choose <strong>TURNS</strong> or <strong>DUEL</strong>, and configure the timer and points.</li>
+          <li>Select the race family that matches the question pack: <strong>Definitions</strong>, <strong>Comprehension</strong> or <strong>Mixed Challenge</strong>.</li>
+          <li>Load a compatible <strong>.json</strong> file by clicking the upload area or dragging the file onto it.</li>
+          <li>Choose <strong>LAUNCH RACE</strong>. If no questions are loaded, the game opens in a waiting state until a JSON pack is supplied.</li>
+        </ol>
+      </div>
+
+      <div class="help-section">
+        <h3>2. Race Types &amp; Exercise Types</h3>
+        <div class="help-grid">
+          <div class="help-card">
+            <div class="help-card-title">📖 Definitions</div>
+            <p>A definition is shown and players type the target word or expression. Packs may also show the word class. When the answer is revealed, the original context sentence can be displayed.</p>
+          </div>
+          <div class="help-card">
+            <div class="help-card-title">🧠 Comprehension</div>
+            <p>Reading-based questions can include general comprehension, factual <strong>detail</strong>, <strong>inference</strong>, multiple-choice and <strong>True / False / Not Given</strong> items. Questions without options use a short write-in answer.</p>
+          </div>
+          <div class="help-card">
+            <div class="help-card-title">🔎 Extra Word</div>
+            <p>One unnecessary word has been inserted into a sentence. Type the single extra word that should be removed.</p>
+          </div>
+          <div class="help-card">
+            <div class="help-card-title">✏ Sentence Correction</div>
+            <p>Correct one error in the sentence by typing the replacement word or short phrase. Error areas may include prepositions, articles, word order, tense, lexical choice, grammar, and countable/uncountable nouns.</p>
+          </div>
+          <div class="help-card">
+            <div class="help-card-title">🔤 Word Formation</div>
+            <p>A root word is shown in the task badge. Form and type the correct derived word needed in the sentence.</p>
+          </div>
+          <div class="help-card">
+            <div class="help-card-title">✏ Fill in the Blank</div>
+            <p>Complete the sentence by typing the missing key word. The JSON packs are designed for short, unambiguous answers.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <h3>3. Game Modes &amp; Rules</h3>
+        <div class="help-grid">
+          <div class="help-card">
+            <div class="help-card-title">Turns Mode</div>
+            <p>Teams answer in sequence. The glowing team panel and <strong>YOUR TURN</strong> indicator show the active team. Pressing <strong>NEXT</strong> moves to the next question and rotates the turn to the next team. For write-in tasks, typing pauses the timer; an exact correct answer is scored automatically. True/False/Not Given items also score automatically when correct.</p>
+          </div>
+          <div class="help-card">
+            <div class="help-card-title">Duel Mode</div>
+            <p>Teams compete for the right to answer. Answer controls remain locked until a team presses its <strong>BUZZ!</strong> button. Buzzing pauses the timer and activates that team. A wrong short write-in attempt or wrong True/False/Not Given choice can lock that team out so another team may buzz. Multiple-choice comprehension items are answered as write-in tasks in Duel mode.</p>
+          </div>
+        </div>
+        <div class="help-note"><strong>Scoring:</strong> the configured points value is used for correct answers where automatic scoring applies. The <strong>+</strong> and <strong>−</strong> buttons beside each team score let the host correct or award points manually. Scores cannot fall below zero.</div>
+      </div>
+
+      <div class="help-section">
+        <h3>4. Setup &amp; Settings</h3>
+        <ul>
+          <li><strong>Number of Teams:</strong> choose 2 or 3 teams with the <span class="help-key">−</span> and <span class="help-key">+</span> controls.</li>
+          <li><strong>Team Names:</strong> click a team name field and type a custom name.</li>
+          <li><strong>Game Mode:</strong> <strong>TURNS</strong> gives teams alternating questions; <strong>DUEL</strong> activates the buzzers.</li>
+          <li><strong>Time per Task:</strong> sets the countdown for each question. The setup field is designed for 10–600 seconds.</li>
+          <li><strong>Warning Sound at:</strong> sets when the final countdown warning begins; the setup field is designed for 3–60 seconds. The timer changes colour as time runs low.</li>
+          <li><strong>Points per Correct:</strong> sets the score increment used by automatic and manual scoring.</li>
+          <li><strong>Race Type:</strong> choose the label/style that matches the loaded pack. The JSON itself supplies the individual task type shown on each question.</li>
+          <li><strong>Load Questions:</strong> accepts a JSON array of questions or an object containing a <strong>questions</strong> array.</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>5. Game-Screen Buttons</h3>
+        <div class="help-grid">
+          <div class="help-card"><div class="help-card-title">🏁 End Race</div><p>Opens the results screen, ranks the teams by score and highlights the winner.</p></div>
+          <div class="help-card"><div class="help-card-title">⚙ Settings</div><p>Returns to the setup screen so the host can change teams, mode, timer, points, race type or question file.</p></div>
+          <div class="help-card"><div class="help-card-title">▶ / ⏸ Timer</div><p>Starts or pauses the countdown manually.</p></div>
+          <div class="help-card"><div class="help-card-title">↺ Reset Timer</div><p>Stops the countdown and restores the full time for the current question.</p></div>
+          <div class="help-card"><div class="help-card-title">← PREV</div><p>Returns to the previous question and resets the timer. It does not automatically restart the timer.</p></div>
+          <div class="help-card"><div class="help-card-title">REVEAL ANSWER</div><p>Shows or hides the correct answer. Definition tasks can additionally show the word class and source context.</p></div>
+          <div class="help-card"><div class="help-card-title">NEXT →</div><p>Moves forward, resets and starts the timer, and in Turns mode passes play to the next team.</p></div>
+          <div class="help-card"><div class="help-card-title">🔊 / 🔇 Sound</div><p>The round button in the bottom-right corner toggles game sounds, including timer ticks, buzzers and scoring sounds.</p></div>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <h3>6. Answering &amp; Feedback</h3>
+        <ul>
+          <li><strong>Write-in:</strong> type the required word or short answer. Matching is case-insensitive but otherwise exact.</li>
+          <li><strong>Multiple choice:</strong> click one option. The answer is then locked, the correct option is highlighted, an incorrect selected option is marked separately, and a correct answer is scored automatically in Turns mode.</li>
+          <li><strong>True / False / Not Given:</strong> click one of the three buttons. If the choice is wrong, the correct button is highlighted.</li>
+          <li><strong>Definition context:</strong> the original example sentence is hidden during the question and appears only with the answer reveal when provided by the JSON.</li>
+          <li><strong>Manual score control:</strong> use the score-panel <strong>+</strong>/<strong>−</strong> buttons whenever the teacher/host needs to override or correct the score.</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>7. JSON Packs &amp; Built-in Prompts</h3>
+        <p><strong>VIEW PROMPTS</strong> on the opening screen contains three built-in generation prompts—Definitions, Comprehension and Mixed Challenge—and a <strong>COPY PROMPT</strong> button for each. These prompts describe the compatible JSON structures and instruct the AI to create a downloadable <strong>.json</strong> question pack from the supplied source material.</p>
+        <div class="help-note">For the clearest classroom workflow, load a pack that matches the selected race family and review the JSON before the lesson. The app reads questions locally in the browser; no server upload is required for gameplay.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Results Overlay -->
+<div class="results-overlay" id="resultsOverlay">
+  <div class="results-trophy">🏆</div>
+  <div class="results-title">RACE COMPLETE</div>
+  <div class="results-teams" id="resultsTeams"></div>
+  <div style="display:flex;gap:16px;">
+    <button class="btn btn-secondary" onclick="closeResults()">CLOSE</button>
+    <button class="btn btn-primary" onclick="closeResults(); showScreen('setupScreen');">NEW RACE</button>
+  </div>
+</div>
+
+<!-- Sound Toggle -->
+<div class="sound-toggle">
+  <button class="btn-icon" id="soundBtn" onclick="toggleSound()" title="Toggle Sound">🔊</button>
+</div>
+
+<script>
+// ==================== STATE ====================
+let state = {
+  teams: 2,
+  teamNames: ['TEAM ALPHA', 'TEAM BETA', 'TEAM GAMMA'],
+  scores: [0, 0, 0],
+  raceType: 'definitions',
+  taskTime: 60,
+  warningTime: 10,
+  pointsPerCorrect: 10,
+  questions: [],
+  currentQuestion: 0,
+  timerRunning: false,
+  timerSeconds: 60,
+  timerInterval: null,
+  soundEnabled: true,
+  answerRevealed: false,
+  activeTeam: 0,
+  gameMode: 'turns',
+  buzzedTeam: -1,
+  buzzerLocked: false,
+};
+
+
+
+// ==================== HELP ====================
+function openHelp() {
+  document.getElementById('helpOverlay').classList.add('visible');
+}
+
+function closeHelp() {
+  document.getElementById('helpOverlay').classList.remove('visible');
+}
+
+function helpBackdropClick(event) {
+  if (event.target.id === 'helpOverlay') closeHelp();
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.getElementById('helpOverlay').classList.contains('visible')) {
+    closeHelp();
+  }
+});
+
+// ==================== AUDIO ENGINE ====================
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTick() {
+  if (!state.soundEnabled) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(880, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.06);
+  g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+  o.start(); o.stop(audioCtx.currentTime + 0.08);
+}
+
+function playBuzzer() {
+  if (!state.soundEnabled) return;
+  ensureAudio();
+  const duration = 0.8;
+  // Layer 1: low buzz
+  const o1 = audioCtx.createOscillator();
+  const g1 = audioCtx.createGain();
+  o1.connect(g1); g1.connect(audioCtx.destination);
+  o1.type = 'sawtooth'; o1.frequency.value = 150;
+  g1.gain.setValueAtTime(0.25, audioCtx.currentTime);
+  g1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  o1.start(); o1.stop(audioCtx.currentTime + duration);
+  // Layer 2: high alarm
+  const o2 = audioCtx.createOscillator();
+  const g2 = audioCtx.createGain();
+  o2.connect(g2); g2.connect(audioCtx.destination);
+  o2.type = 'square';
+  o2.frequency.setValueAtTime(520, audioCtx.currentTime);
+  o2.frequency.setValueAtTime(400, audioCtx.currentTime + 0.2);
+  o2.frequency.setValueAtTime(520, audioCtx.currentTime + 0.4);
+  g2.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  g2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  o2.start(); o2.stop(audioCtx.currentTime + duration);
+}
+
+function playCorrect() {
+  if (!state.soundEnabled) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(523, audioCtx.currentTime);
+  o.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+  o.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2);
+  g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+  o.start(); o.stop(audioCtx.currentTime + 0.4);
+}
+
+function playWrong() {
+  if (!state.soundEnabled) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(200, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.3);
+  g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+  o.start(); o.stop(audioCtx.currentTime + 0.35);
+}
+
+function playVictory() {
+  if (!state.soundEnabled) return;
+  ensureAudio();
+  const notes = [523, 587, 659, 784, 1047];
+  notes.forEach((freq, i) => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = 'sine'; o.frequency.value = freq;
+    const t = audioCtx.currentTime + i * 0.12;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.2, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.start(t); o.stop(t + 0.3);
+  });
+}
+
+function toggleSound() {
+  state.soundEnabled = !state.soundEnabled;
+  document.getElementById('soundBtn').textContent = state.soundEnabled ? '🔊' : '🔇';
+}
+
+// ==================== PARTICLES ====================
+function createParticles() {
+  const c = document.getElementById('particles');
+  const colors = ['var(--neon-cyan)', 'var(--neon-magenta)', 'var(--neon-yellow)', 'var(--neon-green)'];
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animationDuration = (8 + Math.random() * 15) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.width = p.style.height = (2 + Math.random() * 3) + 'px';
+    c.appendChild(p);
+  }
+}
+
+function createSpeedLines() {
+  const c = document.getElementById('speedLines');
+  const colors = ['rgba(0,240,255,0.25)', 'rgba(255,0,229,0.2)', 'rgba(255,230,0,0.18)', 'rgba(255,255,255,0.12)'];
+  for (let i = 0; i < 12; i++) {
+    const line = document.createElement('div');
+    line.className = 'speed-line';
+    line.style.top = (5 + Math.random() * 90) + '%';
+    line.style.width = (120 + Math.random() * 300) + 'px';
+    line.style.background = `linear-gradient(90deg, transparent, ${colors[Math.floor(Math.random() * colors.length)]}, transparent)`;
+    line.style.animationDuration = (3 + Math.random() * 6) + 's';
+    line.style.animationDelay = (Math.random() * 8) + 's';
+    c.appendChild(line);
+  }
+}
+
+// ==================== NAVIGATION ====================
+function showScreen(id) {
+  const gameScreen = document.getElementById('gameScreen');
+  if (gameScreen.classList.contains('active') && id !== 'gameScreen') stopTimer();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'setupScreen') renderTeamNames();
+  if (id === 'gameScreen') renderGame();
+}
+
+// ==================== SETUP ====================
+function changeTeams(delta) {
+  state.teams = Math.min(3, Math.max(2, state.teams + delta));
+  document.getElementById('teamCount').textContent = state.teams;
+  renderTeamNames();
+}
+
+function changePoints(delta) {
+  state.pointsPerCorrect = Math.max(1, state.pointsPerCorrect + delta);
+  document.getElementById('pointsVal').textContent = state.pointsPerCorrect;
+}
+
+function renderTeamNames() {
+  const c = document.getElementById('teamNames');
+  const colors = ['var(--team1)', 'var(--team2)', 'var(--team3)'];
+  let html = '';
+  for (let i = 0; i < state.teams; i++) {
+    html += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <div style="width:10px;height:10px;background:${colors[i]};flex-shrink:0;"></div>
+      <input type="text" value="${state.teamNames[i]}" 
+        onchange="state.teamNames[${i}]=this.value"
+        style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,0.12);
+        color:#fff;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;
+        padding:6px 0;outline:none;letter-spacing:1px;">
+    </div>`;
+  }
+  c.innerHTML = html;
+}
+
+function selectRaceType(btn, type) {
+  document.querySelectorAll('.race-type-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.raceType = type;
+}
+
+function setGameMode(mode) {
+  state.gameMode = mode;
+  document.getElementById('modeTurns').classList.toggle('active', mode === 'turns');
+  document.getElementById('modeDuel').classList.toggle('active', mode === 'duel');
+}
+
+// ==================== FILE UPLOAD ====================
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('jsonFileInput');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (Array.isArray(data)) {
+        state.questions = data;
+      } else if (data.questions && Array.isArray(data.questions)) {
+        state.questions = data.questions;
+      } else {
+        alert('Invalid JSON format. Expected an array of questions or an object with a "questions" array.');
+        return;
+      }
+      uploadZone.classList.add('loaded');
+      document.getElementById('uploadFilename').textContent = `✓ ${file.name} — ${state.questions.length} questions loaded`;
+    } catch (err) {
+      alert('Error parsing JSON file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ==================== GAME ====================
+function startGame() {
+  const taskTimeInput = document.getElementById('taskTime');
+  const warningTimeInput = document.getElementById('warningTime');
+  state.taskTime = Math.min(600, Math.max(10, parseInt(taskTimeInput.value) || 60));
+  state.warningTime = Math.min(60, Math.max(3, parseInt(warningTimeInput.value) || 10));
+  state.warningTime = Math.min(state.warningTime, state.taskTime);
+  taskTimeInput.value = state.taskTime;
+  warningTimeInput.value = state.warningTime;
+  state.scores = [0, 0, 0];
+  state.currentQuestion = 0;
+  state.timerSeconds = state.taskTime;
+  state.answerRevealed = false;
+  state.activeTeam = 0;
+  state.buzzedTeam = -1;
+  state.buzzerLocked = false;
+  stopTimer();
+  showScreen('gameScreen');
+  startTimer();
+}
+
+function renderGame() {
+  // Race badge
+  const badges = { definitions: 'DEFINITIONS', comprehension: 'COMPREHENSION', mixed: 'MIXED CHALLENGE' };
+  document.getElementById('raceBadge').textContent = badges[state.raceType] || 'RACE';
+
+  // Scores
+  const row = document.getElementById('scoresRow');
+  let html = '';
+  for (let i = 0; i < state.teams; i++) {
+    html += `<div class="team-panel t${i+1}" id="teamPanel${i}">
+      <div class="team-info">
+        <div class="team-name">${state.teamNames[i]}</div>
+        <div class="turn-indicator">▶ YOUR TURN</div>
+      </div>
+      <div style="display:flex;align-items:center;">
+        <div class="team-score" id="score${i}">${state.scores[i]}</div>
+        <div class="score-btns">
+          <button class="score-btn" onclick="addScore(${i}, state.pointsPerCorrect)">+</button>
+          <button class="score-btn" onclick="addScore(${i}, -state.pointsPerCorrect)">−</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  row.innerHTML = html;
+  highlightActiveTeam();
+
+  // Buzzer area (duel mode)
+  const buzzerArea = document.getElementById('buzzerArea');
+  if (state.gameMode === 'duel') {
+    buzzerArea.classList.add('visible');
+    for (let i = 0; i < 3; i++) {
+      const wrapper = document.getElementById(`buzzerWrapper2`);
+      if (i === 2) wrapper.style.display = (state.teams > 2) ? 'flex' : 'none';
+      const nameEl = document.getElementById(`buzzerName${i}`);
+      if (nameEl) nameEl.textContent = state.teamNames[i];
+    }
+    resetBuzzers();
+  } else {
+    buzzerArea.classList.remove('visible');
+  }
+
+  // Timer
+  updateTimerDisplay();
+
+  // Task
+  renderTask();
+}
+
+function addScore(team, points) {
+  state.scores[team] = Math.max(0, state.scores[team] + points);
+  const el = document.getElementById(`score${team}`);
+  el.textContent = state.scores[team];
+  el.style.transform = 'scale(1.2)';
+  setTimeout(() => el.style.transform = 'scale(1)', 200);
+  if (points > 0) playCorrect(); else playWrong();
+}
+
+function highlightActiveTeam() {
+  for (let i = 0; i < state.teams; i++) {
+    const panel = document.getElementById(`teamPanel${i}`);
+    if (panel) panel.classList.toggle('active-team', i === state.activeTeam);
+  }
+  // Update answer input label with team name
+  const label = document.getElementById('answerInputLabel');
+  if (label) label.textContent = state.teamNames[state.activeTeam] + ':';
+}
+
+// ==================== DUEL MODE ====================
+function playBuzzerHit() {
+  if (!state.soundEnabled) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(800, audioCtx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
+  o.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.15);
+  g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+  o.start(); o.stop(audioCtx.currentTime + 0.25);
+  // Second tone
+  const o2 = audioCtx.createOscillator();
+  const g2 = audioCtx.createGain();
+  o2.connect(g2); g2.connect(audioCtx.destination);
+  o2.type = 'sine'; o2.frequency.value = 1000;
+  g2.gain.setValueAtTime(0.2, audioCtx.currentTime + 0.05);
+  g2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+  o2.start(audioCtx.currentTime + 0.05); o2.stop(audioCtx.currentTime + 0.2);
+}
+
+function buzzerPress(teamIdx) {
+  if (state.gameMode !== 'duel') return;
+  if (state.buzzedTeam >= 0) return;
+  if (state.buzzerLocked) return;
+
+  state.buzzedTeam = teamIdx;
+  state.activeTeam = teamIdx;
+  playBuzzerHit();
+  if (state.timerRunning) stopTimer();
+
+  // Visual: highlight buzzed button, disable others
+  for (let i = 0; i < state.teams; i++) {
+    const btn = document.getElementById(`buzzer${i}`);
+    if (i === teamIdx) {
+      btn.classList.add('buzzed');
+      btn.disabled = false;
+    } else {
+      btn.disabled = true;
+    }
+  }
+
+  highlightActiveTeam();
+
+  // Re-render task with updated buzzedTeam state — this shows input/unlocks buttons
+  renderTask();
+
+  // Focus the answer input if visible
+  const answerInput = document.getElementById('answerInput');
+  const answerInputRow = document.getElementById('answerInputRow');
+  if (answerInputRow.style.display !== 'none') {
+    answerInput.focus();
+  }
+}
+
+function resetBuzzers() {
+  state.buzzedTeam = -1;
+  state.buzzerLocked = false;
+  for (let i = 0; i < 3; i++) {
+    const btn = document.getElementById(`buzzer${i}`);
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('buzzed');
+    }
+  }
+  // In duel mode, clear active team highlight
+  if (state.gameMode === 'duel') {
+    for (let i = 0; i < state.teams; i++) {
+      const panel = document.getElementById(`teamPanel${i}`);
+      if (panel) panel.classList.remove('active-team');
+    }
+  }
+}
+
+function disableBuzzedTeam(teamIdx) {
+  // After wrong answer: disable that team's buzzer, allow others to buzz
+  const btn = document.getElementById(`buzzer${teamIdx}`);
+  if (btn) { btn.disabled = true; btn.classList.remove('buzzed'); }
+  state.buzzedTeam = -1;
+
+  // Hide answer input again
+  const answerInputRow = document.getElementById('answerInputRow');
+  answerInputRow.style.display = 'none';
+
+  // Re-lock options
+  const optionsEl = document.getElementById('taskOptions');
+  if (optionsEl) {
+    optionsEl.classList.add('duel-locked');
+    optionsEl.classList.remove('duel-unlocked');
+  }
+
+  // Re-lock and reset T/F/NG buttons
+  const tfngArea = document.getElementById('tfngArea');
+  tfngArea.classList.add('duel-locked');
+  tfngArea.classList.remove('duel-unlocked');
+  tfngArea.querySelectorAll('.tfng-btn').forEach(b => {
+    b.classList.remove('correct', 'incorrect');
+    b.disabled = false;
+  });
+
+  // Remove active team highlight
+  for (let i = 0; i < state.teams; i++) {
+    const panel = document.getElementById(`teamPanel${i}`);
+    if (panel) panel.classList.remove('active-team');
+  }
+}
+
+function renderTask() {
+  const waiting = document.getElementById('waitingState');
+  const content = document.getElementById('taskContent');
+  const overlay = document.getElementById('answerOverlay');
+  overlay.classList.remove('visible');
+  state.answerRevealed = false;
+
+  if (!state.questions.length) {
+    waiting.style.display = 'flex';
+    content.style.display = 'none';
+    document.getElementById('taskCounter').textContent = 'NO QUESTIONS LOADED';
+    return;
+  }
+
+  waiting.style.display = 'none';
+  content.style.display = 'block';
+
+  const q = state.questions[state.currentQuestion];
+  const total = state.questions.length;
+  document.getElementById('taskCounter').textContent = `QUESTION ${state.currentQuestion + 1} OF ${total}`;
+
+  // Task type badge + optional word class badge
+  const typeLabels = { definition: '📖 DEFINITION', comprehension: '🧠 COMPREHENSION', true_false_ng: '✓✗ TRUE / FALSE / NOT GIVEN', mixed: '🔀 MIXED', fill_blank: '✏ FILL IN THE BLANK', synonym: '🔄 SYNONYM', antonym: '↔ ANTONYM', grammar: '📐 GRAMMAR', vocabulary: '📚 VOCABULARY', detail: '🔍 DETAIL', inference: '💡 INFERENCE', extra_word: '🔎 EXTRA WORD', sentence_correction: '✏️ SENTENCE CORRECTION', word_formation: '🔤 WORD FORMATION', word_order: '🔀 WORD ORDER', tense_error: '⏳ TENSE CORRECTION', article_error: '📝 ARTICLE ERROR', preposition_error: '📌 PREPOSITION ERROR', countable_uncountable: '🔢 COUNTABLE / UNCOUNTABLE', false_friend: '⚠️ FALSE FRIEND' };
+  const typeText = typeLabels[q.type] || q.type?.toUpperCase() || 'QUESTION';
+  
+  let badgeHTML = `<span>${typeText}</span>`;
+  if (q.word_class) {
+    badgeHTML += `<span class="word-class-badge">${q.word_class}</span>`;
+  }
+  if (q.root_word) {
+    badgeHTML += `<span class="word-class-badge" style="border-color:var(--neon-yellow);color:var(--neon-yellow);background:rgba(255,230,0,0.06);">ROOT: ${q.root_word.toUpperCase()}</span>`;
+  }
+  document.getElementById('taskType').innerHTML = badgeHTML;
+
+  // Question text
+  document.getElementById('taskQuestion').textContent = q.question || q.definition || q.prompt || q.text || '';
+
+  // Clear context and write-in areas (shown only on reveal)
+  document.getElementById('taskContext').innerHTML = '';
+  document.getElementById('taskWriteIn').innerHTML = '';
+
+  // Determine question display mode
+  const isTFNG = q.type === 'true_false_ng';
+  const hasOptions = q.options && q.options.length;
+  const isDuel = state.gameMode === 'duel';
+  // Write-in: definitions always, comprehension without options, or MC in duel mode (converted to write-in)
+  const isWriteIn = (!isTFNG) && (!hasOptions || (hasOptions && isDuel));
+
+  // Answer input (for write-in questions)
+  const answerInputRow = document.getElementById('answerInputRow');
+  const answerInput = document.getElementById('answerInput');
+  if (isWriteIn) {
+    if (isDuel) {
+      answerInputRow.style.display = (state.buzzedTeam >= 0) ? 'flex' : 'none';
+    } else {
+      answerInputRow.style.display = 'flex';
+    }
+    answerInput.value = '';
+    answerInput.placeholder = (q.type === 'definition') ? 'Type your answer...' : 'Answer (max 2 words)...';
+    answerInput.disabled = false;
+    answerInput.style.borderColor = '';
+    answerInput.style.boxShadow = '';
+    highlightActiveTeam();
+  } else {
+    answerInputRow.style.display = 'none';
+  }
+
+  // Options (for multiple-choice questions — turns mode only)
+  const optionsEl = document.getElementById('taskOptions');
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  if (hasOptions && !isDuel && !isTFNG) {
+    optionsEl.style.display = 'grid';
+    optionsEl.style.pointerEvents = '';
+    optionsEl.dataset.answered = 'false';
+    optionsEl.innerHTML = q.options.map((opt, i) =>
+      `<div class="task-option" data-index="${i}" onclick="selectOption(this, ${i})">
+        <span class="option-letter">${letters[i]}</span>
+        <span>${opt}</span>
+      </div>`
+    ).join('');
+    optionsEl.classList.remove('duel-locked', 'duel-unlocked');
+  } else {
+    optionsEl.style.display = 'none';
+    optionsEl.style.pointerEvents = '';
+    optionsEl.dataset.answered = 'false';
+    optionsEl.innerHTML = '';
+  }
+
+  // T/F/NG buttons
+  const tfngArea = document.getElementById('tfngArea');
+  if (isTFNG) {
+    tfngArea.classList.add('visible');
+    // Reset button states
+    tfngArea.querySelectorAll('.tfng-btn').forEach(b => {
+      b.classList.remove('correct', 'incorrect');
+      b.disabled = false;
+    });
+    if (isDuel) {
+      tfngArea.classList.toggle('duel-locked', state.buzzedTeam < 0);
+      tfngArea.classList.toggle('duel-unlocked', state.buzzedTeam >= 0);
+    } else {
+      tfngArea.classList.remove('duel-locked', 'duel-unlocked');
+    }
+  } else {
+    tfngArea.classList.remove('visible', 'duel-locked', 'duel-unlocked');
+  }
+
+  // Nav buttons
+  document.getElementById('prevBtn').disabled = state.currentQuestion === 0;
+  document.getElementById('nextBtn').disabled = state.currentQuestion >= total - 1;
+}
+
+function selectOption(el, idx) {
+  const q = state.questions[state.currentQuestion];
+  const optionsEl = document.getElementById('taskOptions');
+  if (optionsEl.dataset.answered === 'true') return;
+  document.querySelectorAll('.task-option').forEach(o => o.classList.remove('correct','incorrect'));
+
+  // Check correct answer
+  let correctIdx = -1;
+  if (typeof q.answer === 'number') correctIdx = q.answer;
+  else if (typeof q.correct === 'number') correctIdx = q.correct;
+  else if (typeof q.correctIndex === 'number') correctIdx = q.correctIndex;
+  else if (typeof q.correct_answer === 'number') correctIdx = q.correct_answer;
+
+  if (correctIdx >= 0) {
+    optionsEl.dataset.answered = 'true';
+    optionsEl.style.pointerEvents = 'none';
+    document.querySelectorAll('.task-option')[correctIdx]?.classList.add('correct');
+    if (idx !== correctIdx) {
+      el.classList.add('incorrect');
+      if (state.gameMode === 'duel' && state.buzzedTeam >= 0) {
+        playBuzzer();
+        disableBuzzedTeam(state.buzzedTeam);
+      }
+    } else if (state.gameMode === 'duel' && state.buzzedTeam >= 0) {
+      addScore(state.buzzedTeam, state.pointsPerCorrect);
+    } else if (state.gameMode === 'turns') {
+      addScore(state.activeTeam, state.pointsPerCorrect);
+    }
+  }
+}
+
+function selectTFNG(btn, value) {
+  const q = state.questions[state.currentQuestion];
+  if (!q) return;
+  const correct = (q.answer_text || '').toUpperCase().trim();
+  const chosen = value.toUpperCase().trim();
+
+  const tfngArea = document.getElementById('tfngArea');
+  tfngArea.querySelectorAll('.tfng-btn').forEach(b => b.disabled = true);
+
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    const team = (state.gameMode === 'duel') ? state.buzzedTeam : state.activeTeam;
+    if (team >= 0) addScore(team, state.pointsPerCorrect);
+  } else {
+    btn.classList.add('incorrect');
+    // Highlight the correct one
+    tfngArea.querySelectorAll('.tfng-btn').forEach(b => {
+      if (b.textContent.toUpperCase().trim() === correct) b.classList.add('correct');
+    });
+    if (state.gameMode === 'duel' && state.buzzedTeam >= 0) {
+      playBuzzer();
+      setTimeout(() => disableBuzzedTeam(state.buzzedTeam), 800);
+    }
+  }
+}
+
+function revealAnswer() {
+  const q = state.questions[state.currentQuestion];
+  if (!q) return;
+  const overlay = document.getElementById('answerOverlay');
+  const answerText = document.getElementById('answerText');
+  const answerLabel = document.getElementById('answerLabel');
+  const answerWC = document.getElementById('answerWordClass');
+
+  // For write-in definitions, the answer is the word itself
+  let answer = '';
+  if (q.type === 'definition' && q.word) {
+    answer = q.word.toUpperCase();
+    answerLabel.innerHTML = `✓ THE WORD IS`;
+    if (q.word_class) {
+      answerWC.textContent = q.word_class;
+      answerWC.classList.add('visible');
+    } else {
+      answerWC.classList.remove('visible');
+    }
+  } else {
+    answerLabel.innerHTML = `✓ CORRECT ANSWER`;
+    answerWC.classList.remove('visible');
+    answer = q.answer_text || q.correctAnswer || q.correct_answer_text || '';
+    if (!answer && q.options) {
+      let idx = q.answer ?? q.correct ?? q.correctIndex ?? q.correct_answer;
+      if (typeof idx === 'number' && q.options[idx]) answer = q.options[idx];
+    }
+    if (!answer) answer = q.answer || 'No answer provided';
+  }
+
+  answerText.textContent = answer;
+  const answerCtx = document.getElementById('answerContext');
+  if (q.context && !state.answerRevealed) {
+    answerCtx.textContent = `"${q.context}"`;
+    answerCtx.classList.add('visible');
+  } else {
+    answerCtx.classList.remove('visible');
+  }
+  overlay.classList.toggle('visible');
+  state.answerRevealed = !state.answerRevealed;
+}
+
+function nextTask() {
+  if (state.currentQuestion < state.questions.length - 1) {
+    state.currentQuestion++;
+    if (state.gameMode === 'turns') {
+      state.activeTeam = (state.activeTeam + 1) % state.teams;
+    }
+    state.buzzedTeam = -1;
+    state.buzzerLocked = false;
+    if (state.gameMode === 'duel') resetBuzzers();
+    renderTask();
+    highlightActiveTeam();
+    resetTimer();
+    startTimer();
+  }
+}
+
+function prevTask() {
+  if (state.currentQuestion > 0) {
+    state.currentQuestion--;
+    renderTask();
+    resetTimer();
+  }
+}
+
+// ==================== TIMER ====================
+function toggleTimer() {
+  if (state.timerRunning) stopTimer();
+  else startTimer();
+}
+
+function startTimer() {
+  ensureAudio();
+  state.timerRunning = true;
+  document.getElementById('playPauseBtn').textContent = '⏸';
+  document.getElementById('playPauseBtn').classList.add('active');
+
+  state.timerInterval = setInterval(() => {
+    state.timerSeconds--;
+    if (state.timerSeconds <= 0) {
+      state.timerSeconds = 0;
+      stopTimer();
+      playBuzzer();
+    } else if (state.timerSeconds <= state.warningTime) {
+      playTick();
+    }
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function stopTimer() {
+  state.timerRunning = false;
+  clearInterval(state.timerInterval);
+  document.getElementById('playPauseBtn').textContent = '▶';
+  document.getElementById('playPauseBtn').classList.remove('active');
+}
+
+function resetTimer() {
+  stopTimer();
+  state.timerSeconds = state.taskTime;
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const min = Math.floor(state.timerSeconds / 60);
+  const sec = state.timerSeconds % 60;
+  const display = document.getElementById('timerDisplay');
+  display.textContent = `${min}:${sec.toString().padStart(2, '0')}`;
+
+  // Styling
+  display.classList.remove('warning', 'danger');
+  const bar = document.getElementById('timerBar');
+  bar.classList.remove('warning');
+
+  if (state.timerSeconds <= 5 && state.timerSeconds > 0) {
+    display.classList.add('danger');
+    bar.classList.add('warning');
+  } else if (state.timerSeconds <= state.warningTime) {
+    display.classList.add('warning');
+    bar.classList.add('warning');
+  }
+
+  // Bar width
+  const pct = (state.timerSeconds / state.taskTime) * 100;
+  bar.style.width = pct + '%';
+}
+
+// ==================== RESULTS ====================
+function showResults() {
+  stopTimer();
+  playVictory();
+  const container = document.getElementById('resultsTeams');
+  const teamData = [];
+  for (let i = 0; i < state.teams; i++) {
+    teamData.push({ name: state.teamNames[i], score: state.scores[i], cls: `t${i+1}` });
+  }
+  teamData.sort((a, b) => b.score - a.score);
+
+  const ranks = ['🥇 1ST PLACE', '🥈 2ND PLACE', '🥉 3RD PLACE'];
+  container.innerHTML = teamData.map((t, i) =>
+    `<div class="result-team ${i === 0 ? 'winner' : ''}">
+      <div class="result-rank">${ranks[i]}</div>
+      <div class="result-team-name">${t.name}</div>
+      <div class="result-score" style="color:var(--${t.cls === 't1' ? 'team1' : t.cls === 't2' ? 'team2' : 'team3'})">${t.score}</div>
+    </div>`
+  ).join('');
+
+  document.getElementById('resultsOverlay').classList.add('visible');
+}
+
+function closeResults() {
+  document.getElementById('resultsOverlay').classList.remove('visible');
+}
+
+// ==================== PROMPT ACCESS ====================
+function openPrompts() {
+  const enteredPassword = window.prompt('Enter password to view the JSON generation prompts:');
+  if (enteredPassword === null) return;
+  if (enteredPassword === '1964') {
+    showScreen('promptsScreen');
+  } else {
+    window.alert('Incorrect password.');
+  }
+}
+
+// ==================== PROMPTS ====================
+const PROMPTS = {
+  definitions: `You are a vocabulary quiz generator for a team game show called "Word Race". Your job is to create a JSON file of word definition challenges from a source text that the user will provide.
+
+IMPORTANT: Do NOT generate the JSON yet. First, follow these steps in order:
+
+STEP 1: Check whether the source text has been provided. If it has not been provided, ask the user to upload or paste it and STOP. If it has been provided, use ONLY that source material for content; do not add unsupported outside facts.
+
+STEP 2: If the user has not already supplied a valid number, ask: "How many word definitions should I generate? (Choose a number between 10 and 30)"
+
+STEP 3: If the user has not already supplied a valid CEFR level, ask: "What CEFR level should the words and definitions target?" and offer these choices:
+  - A2 (Elementary)
+  - B1 (Intermediate)
+  - B2 (Upper-Intermediate)
+  - C1 (Advanced)
+  - C2 (Proficiency)
+
+STEP 4: Only after the source text, requested item count, and CEFR level are all available, generate the JSON. Do not ask again for information the user has already supplied.
+
+GENERATION RULES:
+- Select the most important and challenging words from the source text
+- ONLY include these word classes: nouns, verbs, phrasal verbs, adjectives, adverbs
+- Never include articles, prepositions, conjunctions, pronouns, determiners, or interjections
+- The definition should be clear, precise, and match the requested CEFR level
+- The definition wording itself should use vocabulary appropriate to the chosen CEFR level
+- Include the original sentence from the source text where the word appears
+- Order from easier to harder within the selected level
+- For phrasal verbs, include the full phrasal verb (e.g. "give up", "look into")
+
+Create ONE valid JSON file using exactly this structure. The JSON FILE must contain JSON only — no markdown fences, comments, validation report, or explanatory text. Save it as a .json file and provide a downloadable link to that file in your response. Do not paste the full JSON inline unless file creation is unavailable:
+
+{
+  "metadata": {
+    "race_type": "definitions",
+    "cefr_level": "B2",
+    "total_questions": 15
+  },
+  "questions": [
+    {
+      "type": "definition",
+      "word": "resilient",
+      "word_class": "adjective",
+      "definition": "Able to recover quickly from difficult conditions",
+      "question": "This adjective means: able to recover quickly from difficult conditions. What is the word?",
+      "context": "The resilient community rebuilt their homes within months of the disaster.",
+      "answer_text": "resilient"
+    },
+    {
+      "type": "definition",
+      "word": "scrutinize",
+      "word_class": "verb",
+      "definition": "To examine or inspect closely and thoroughly",
+      "question": "This verb means: to examine or inspect closely and thoroughly. What is the word?",
+      "context": "Researchers scrutinize every data point before publishing their findings.",
+      "answer_text": "scrutinize"
+    },
+    {
+      "type": "definition",
+      "word": "bring about",
+      "word_class": "phrasal verb",
+      "definition": "To cause something to happen",
+      "question": "This phrasal verb means: to cause something to happen. What is the expression?",
+      "context": "The new policy was expected to bring about significant changes in the industry.",
+      "answer_text": "bring about"
+    }
+  ]
+}
+
+FIELD REFERENCE:
+- "type": always "definition"
+- "word": the target word or phrasal verb the players must guess (lowercase)
+- "word_class": one of "noun", "verb", "phrasal verb", "adjective", "adverb"
+- "definition": a clear definition at the requested CEFR level
+- "question": the full prompt shown to players — always formatted as: "This [word_class] means: [definition]. What is the word?"
+- "context": the exact sentence from the source text containing the word
+- "answer_text": same as "word" — the correct answer
+
+Remember: Do NOT generate the final JSON until the source text, number of words, and CEFR level are all available. If the user supplied any of them already, do not ask for them again.
+
+FINAL QUALITY CHECK — Before outputting the JSON, you MUST verify:
+1. Every word actually appears in the source text
+2. Every context sentence is accurately quoted from the source text
+3. Every definition is precise, unambiguous, and appropriately challenging for the chosen CEFR level
+4. No duplicate words
+5. Word classes are correctly assigned (noun, verb, phrasal verb, adjective, adverb — no other classes)
+6. The JSON is valid and parseable
+7. metadata.total_questions exactly equals the number of objects in the questions array
+8. Definitions use vocabulary appropriate to the selected CEFR level — but the TARGET WORDS themselves should be genuinely challenging at that level
+9. The finished .json file is provided as a downloadable link, not easy vocabulary`,
+
+  comprehension: `You are a reading comprehension quiz generator for a team game show called "Word Race". Your job is to create a JSON file of comprehension challenges from a source text that the user will provide.
+
+IMPORTANT: Do NOT generate the JSON yet. First, follow these steps in order:
+
+STEP 1: Check whether the source text has been provided. If it has not been provided, ask the user to upload or paste it and STOP. If it has been provided, use ONLY that source material for content; do not add unsupported outside facts.
+
+STEP 2: If the user has not already supplied a valid number, ask: "How many comprehension questions should I generate? (Choose a number between 10 and 30)"
+
+STEP 3: If the user has not already supplied a valid CEFR level, ask: "What CEFR level should the questions and answers target?" and offer these choices:
+  - A2 (Elementary)
+  - B1 (Intermediate)
+  - B2 (Upper-Intermediate)
+  - C1 (Advanced)
+  - C2 (Proficiency)
+
+STEP 4: Only after the source text, requested item count, and CEFR level are all available, generate the JSON. Do not ask again for information the user has already supplied.
+
+QUESTION TYPES TO INCLUDE — use a balanced mix of:
+1. "detail" — Factual recall from the text. Answer is 1–2 words.
+2. "inference" — The answer must be deduced, not stated directly. Answer is 1–2 words.
+3. "comprehension" — Main idea, cause-effect, author purpose. Answer is 1–2 words.
+4. "true_false_ng" — A statement about the text. Answer is exactly "TRUE", "FALSE", or "NOT GIVEN".
+5. "fill_blank" — A sentence from the text with one key word replaced by _____. The player fills in the missing word. Answer is exactly 1 word.
+
+CRITICAL RULES:
+- Every answer (answer_text) must be MAXIMUM 2 words — except for true_false_ng which is exactly one of: "TRUE", "FALSE", "NOT GIVEN", and fill_blank which is exactly 1 word
+- For true_false_ng questions: the "question" field should contain a STATEMENT (not a question), e.g. "The experiment took place in 2019."
+- For fill_blank questions: use _____ (five underscores) to mark the gap. The sentence must come from or closely paraphrase the source text.
+- The first 2 questions may optionally include "options" (4 choices, with zero-based "answer" index). ALL remaining questions must be write-in (no options field).
+- Questions should require genuine comprehension, not just surface-level word matching
+- Phrase questions so that a short 1–2 word answer is natural
+- Order from easier to harder
+- Adapt language complexity to the chosen CEFR level
+
+Create ONE valid JSON file using exactly this structure. The JSON FILE must contain JSON only — no markdown fences, comments, validation report, or explanatory text. Save it as a .json file and provide a downloadable link to that file in your response. Do not paste the full JSON inline unless file creation is unavailable:
+
+{
+  "metadata": {
+    "race_type": "comprehension",
+    "cefr_level": "B2",
+    "total_questions": 15
+  },
+  "questions": [
+    {
+      "type": "comprehension",
+      "question": "What was the main reason the expedition failed?",
+      "options": ["Bad weather", "Lack of funding", "Equipment failure", "Political conflict"],
+      "answer": 0,
+      "answer_text": "Bad weather"
+    },
+    {
+      "type": "detail",
+      "question": "In which city did the conference take place?",
+      "answer_text": "Geneva"
+    },
+    {
+      "type": "inference",
+      "question": "What emotion did the narrator most likely feel after the discovery?",
+      "answer_text": "surprise"
+    },
+    {
+      "type": "true_false_ng",
+      "question": "The author conducted the research alone without any assistants.",
+      "answer_text": "FALSE"
+    },
+    {
+      "type": "fill_blank",
+      "question": "The researchers published their _____ in a leading scientific journal.",
+      "answer_text": "findings"
+    }
+  ]
+}
+
+FIELD REFERENCE:
+- "type": one of "detail", "inference", "comprehension", "true_false_ng", "fill_blank"
+- "question": the question shown to players (or a statement for true_false_ng)
+- "options": ONLY for the first 2 questions if desired (4 choices). Omit for all others.
+- "answer": zero-based index of correct option (only when options are present)
+- "answer_text": the correct answer — always max 2 words, or "TRUE"/"FALSE"/"NOT GIVEN"
+
+Remember: Do NOT generate the final JSON until the source text, number of questions, and CEFR level are all available. If the user supplied any of them already, do not ask for them again.
+
+FINAL QUALITY CHECK — Before outputting the JSON, you MUST verify:
+1. Every answer is factually correct based on the source text
+2. Every answer_text is maximum 2 words (or TRUE/FALSE/NOT GIVEN for true_false_ng, or 1 word for fill_blank)
+3. Fill-in sentences closely reflect the source text and the gap word is unambiguous
+4. True/false/not given statements are clearly verifiable against the source text
+5. Questions are genuinely challenging at the chosen CEFR level — not trivially easy
+6. No duplicate or near-duplicate questions
+7. Language complexity of the questions matches the selected CEFR level
+8. For every multiple-choice item, answer is a valid zero-based index and answer_text exactly matches options[answer]
+9. metadata.total_questions exactly equals the number of objects in the questions array
+10. The JSON is valid and parseable
+11. The finished .json file is provided as a downloadable link`,
+
+  mixed: `You are a language challenge quiz generator for a team game show called "Word Race — Mixed Challenge". Your job is to create a JSON file of varied language tasks from a source text that the user will provide.
+
+IMPORTANT: Do NOT generate the JSON yet. First, follow these steps in order:
+
+STEP 1: Check whether the source text has been provided. If it has not been provided, ask the user to upload or paste it and STOP. If it has been provided, use ONLY that source material for content; do not add unsupported outside facts.
+
+STEP 2: If the user has not already supplied a valid number, ask: "How many challenges should I generate? (Choose a number between 10 and 30)"
+
+STEP 3: If the user has not already supplied a valid CEFR level, ask: "What CEFR level should the challenges target?" and offer these choices:
+  - A2 (Elementary)
+  - B1 (Intermediate)
+  - B2 (Upper-Intermediate)
+  - C1 (Advanced)
+  - C2 (Proficiency)
+
+STEP 4: Only after the source text, requested item count, and CEFR level are all available, generate the JSON. Do not ask again for information the user has already supplied.
+
+TASK TYPES TO INCLUDE — distribute as evenly as possible across the following types. Use the source text as the basis for creating sentences and contexts. Every answer must be a WRITE-IN (max 1–2 words). No multiple-choice options.
+
+1. "extra_word" — Present a sentence from or based on the text that contains ONE unnecessary extra word. The player must identify and type the extra word.
+   Example question: "She went to outside the building to meet her friend." → answer: "to" (the first one)
+
+2. "sentence_correction" — Present an INCORRECT sentence based on the text. The sentence must contain exactly ONE error from the subtypes below. The player types the CORRECT word(s) that should replace the error. Rotate through these subtypes evenly:
+   a) Preposition misuse (e.g., "depend from" → "on", "listen music" → "to music", "on the picture" → "in")
+   b) Article errors (e.g., "the nature is beautiful" → "nature", or missing articles)
+   c) False friends & lexical errors (e.g., "actual" instead of "current", "make homework" → "do")
+   d) Word order errors (e.g., "I went yesterday to the shop" → "yesterday" or reordered phrase)
+   e) Tense confusion (e.g., "I have seen him yesterday" → "saw")
+   f) Countable/uncountable errors (e.g., "informations" → "information", "an advice" → "advice")
+   g) Grammar errors (e.g., "I suggest him to go" → "going", "look forward to see" → "seeing")
+
+3. "word_formation" — Give a root word and a sentence with a gap. The player must type the correct derived form.
+   Example: "Root word: SUCCESS. The experiment was extremely _____." → answer: "successful"
+
+4. "fill_blank" — A sentence from the text with one key word replaced by _____. The player fills in the missing word. Answer is exactly 1 word.
+
+CRITICAL RULES:
+- ALL answers must be write-in. Do NOT include "options" in any question.
+- Every answer_text must be MAXIMUM 2 words (most should be exactly 1 word)
+- For "extra_word" type: the answer_text is the single extra word that should be removed
+- For "sentence_correction" type: the answer_text is the correct replacement word(s) (max 2 words), and include a "subtype" field indicating the error category (e.g., "preposition", "article", "false_friend", "word_order", "tense", "countable_uncountable", "grammar")
+- For "word_formation" type: include a "root_word" field with the base word
+- For "fill_blank" type: use _____ (five underscores) to mark the gap
+- All sentences should be based on or inspired by the source text content
+- Tasks must be genuinely challenging at the chosen CEFR level
+- Distribute task types as evenly as possible
+
+Create ONE valid JSON file using exactly this structure. The JSON FILE must contain JSON only — no markdown fences, comments, validation report, or explanatory text. Save it as a .json file and provide a downloadable link to that file in your response. Do not paste the full JSON inline unless file creation is unavailable:
+
+{
+  "metadata": {
+    "race_type": "mixed",
+    "cefr_level": "B2",
+    "total_questions": 20
+  },
+  "questions": [
+    {
+      "type": "extra_word",
+      "question": "Find the extra word: 'She went to outside the building to meet her friend.'",
+      "answer_text": "to"
+    },
+    {
+      "type": "sentence_correction",
+      "subtype": "preposition",
+      "question": "Correct the error: 'The results depend from many different factors.'",
+      "answer_text": "on"
+    },
+    {
+      "type": "sentence_correction",
+      "subtype": "tense",
+      "question": "Correct the error: 'I have visited Paris last summer.'",
+      "answer_text": "visited"
+    },
+    {
+      "type": "sentence_correction",
+      "subtype": "countable_uncountable",
+      "question": "Correct the error: 'She gave me several useful advices about the project.'",
+      "answer_text": "advice"
+    },
+    {
+      "type": "sentence_correction",
+      "subtype": "false_friend",
+      "question": "Correct the error: 'The actual government introduced new policies.'",
+      "answer_text": "current"
+    },
+    {
+      "type": "sentence_correction",
+      "subtype": "article",
+      "question": "Correct the error: 'The nature provides us with everything we need.'",
+      "answer_text": "nature"
+    },
+    {
+      "type": "sentence_correction",
+      "subtype": "grammar",
+      "question": "Correct the error: 'I look forward to see you next week.'",
+      "answer_text": "seeing"
+    },
+    {
+      "type": "sentence_correction",
+      "subtype": "word_order",
+      "question": "Correct the error: 'She drives always too fast on the motorway.'",
+      "answer_text": "always drives"
+    },
+    {
+      "type": "word_formation",
+      "root_word": "SUCCESS",
+      "question": "Form the correct word from SUCCESS: 'The experiment was extremely _____.'",
+      "answer_text": "successful"
+    },
+    {
+      "type": "fill_blank",
+      "question": "The researchers published their _____ in a leading journal.",
+      "answer_text": "findings"
+    }
+  ]
+}
+
+FIELD REFERENCE:
+- "type": one of "extra_word", "sentence_correction", "word_formation", "fill_blank"
+- "subtype": (only for sentence_correction) one of "preposition", "article", "false_friend", "word_order", "tense", "countable_uncountable", "grammar"
+- "root_word": (only for word_formation) the base word to transform
+- "question": the task prompt shown to players
+- "answer_text": the correct answer (max 2 words)
+
+Remember: Do NOT generate the final JSON until the source text, number of challenges, and CEFR level are all available. If the user supplied any of them already, do not ask for them again.
+
+FINAL QUALITY CHECK — Before outputting the JSON, you MUST verify:
+1. Every "extra_word" sentence genuinely contains exactly one unnecessary word, and the sentence is grammatically correct once that word is removed
+2. Every "sentence_correction" sentence contains exactly ONE error of the stated subtype, and the answer_text fixes it
+3. Every "word_formation" answer is a real, correctly spelled derived form of the root word
+4. Every "fill_blank" gap has exactly one unambiguous correct answer
+5. All tasks are genuinely challenging at the chosen CEFR level — not trivially easy
+6. Error subtypes in sentence_correction are distributed evenly across all 7 categories
+7. Task types (extra_word, sentence_correction, word_formation, fill_blank) are distributed as evenly as possible
+8. No duplicate or near-duplicate tasks
+9. The JSON is valid and parseable
+10. metadata.total_questions exactly equals the number of objects in the questions array
+11. All sentences are natural and based on or inspired by the source text content without adding unsupported factual claims
+12. The finished .json file is provided as a downloadable link`
+};
+
+function loadPrompts() {
+  document.getElementById('prompt1Text').textContent = PROMPTS.definitions;
+  document.getElementById('prompt2Text').textContent = PROMPTS.comprehension;
+  document.getElementById('prompt3Text').textContent = PROMPTS.mixed;
+}
+
+function copyPrompt(id) {
+  const promptText = document.getElementById(id).textContent;
+  const btn = document.getElementById(id).nextElementSibling;
+
+  const showCopied = () => {
+    btn.textContent = '✓ COPIED';
+    setTimeout(() => btn.textContent = 'COPY PROMPT', 2000);
+  };
+
+  const fallbackCopy = () => {
+    const textarea = document.createElement('textarea');
+    textarea.value = promptText;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      if (document.execCommand('copy')) showCopied();
+      else window.alert('Copy failed. Please select and copy the prompt manually.');
+    } catch (err) {
+      window.alert('Copy failed. Please select and copy the prompt manually.');
+    }
+    document.body.removeChild(textarea);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(promptText).then(showCopied).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+}
+
+// ==================== INIT ====================
+createParticles();
+createSpeedLines();
+loadPrompts();
+renderTeamNames();
+
+// Auto-score on correct write-in answer
+document.getElementById('answerInput').addEventListener('input', function() {
+  if (state.gameMode === 'turns' && state.timerRunning) stopTimer();
+  const q = state.questions[state.currentQuestion];
+  if (!q) return;
+  const correctWord = (q.word || q.answer_text || '').trim().toLowerCase();
+  if (!correctWord) return;
+  const typed = this.value.trim().toLowerCase();
+  if (typed === correctWord) {
+    addScore(state.activeTeam, state.pointsPerCorrect);
+    this.style.borderColor = 'var(--neon-green)';
+    this.style.boxShadow = '0 0 25px rgba(57,255,20,0.3)';
+    this.disabled = true;
+  } else if (state.gameMode === 'duel' && typed.length >= 3 && !correctWord.startsWith(typed)) {
+    playBuzzer();
+    this.disabled = true;
+    this.style.borderColor = 'var(--neon-red)';
+    this.style.boxShadow = '0 0 25px rgba(255,0,60,0.3)';
+    const failedTeam = state.buzzedTeam;
+    setTimeout(() => disableBuzzedTeam(failedTeam), 800);
+  }
+});
+</script>
+</body>
+</html>
